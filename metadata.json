@@ -1,0 +1,8 @@
+{
+  "name": "AIBT - Athena Institute of Business & Technology",
+  "description": "Professional education, executive training, and institutional learning platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

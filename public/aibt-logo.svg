@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient for subtle depth if needed -->
+    <linearGradient id="globeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="swooshGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#70001a" />
+      <stop offset="50%" stop-color="#800020" />
+      <stop offset="100%" stop-color="#9a0026" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(40, 40)">
+    <!-- Blue Globe -->
+    <circle cx="230" cy="210" r="140" fill="url(#globeGrad)" />
+
+    <!-- Simplified Continent of Africa Silhouette -->
+    <path fill="#ffffff" d="
+      M 215, 110 
+      C 230, 110 255, 115 270, 122
+      C 285, 130 295, 142 290, 155
+      C 285, 168 275, 175 275, 185
+      C 275, 195 290, 205 295, 218
+      C 300, 230 288, 245 280, 258
+      C 272, 270 262, 285 250, 298
+      C 242, 308 232, 318 225, 320
+      C 220, 318 215, 302 210, 290
+      C 205, 278 198, 268 192, 255
+      C 188, 245 182, 235 180, 222
+      C 178, 210 185, 200 182, 190
+      C 180, 180 162, 172 158, 162
+      C 155, 152 165, 140 172, 132
+      C 180, 122 195, 115 215, 110 Z
+      M 288, 240
+      C 292, 248 296, 255 294, 262
+      C 292, 268 285, 265 284, 258 Z
+    " />
+
+    <!-- Orbital Swoosh Ring -->
+    <path fill="url(#swooshGrad)" d="
+      M 110, 285
+      C 150, 310 220, 315 285, 280
+      C 340, 250 380, 200 405, 140
+      C 390, 160 365, 190 330, 215
+      C 270, 258 195, 265 145, 245
+      C 125, 237 110, 225 105, 215
+      C 100, 205 105, 190 120, 170
+      C 130, 158 145, 145 160, 135
+      C 138, 150 120, 168 112, 185
+      C 105, 200 102, 215 108, 228
+      C 118, 250 145, 270 185, 282
+      C 135, 285 100, 270 70, 240
+      C 90, 265 120, 290 160, 305
+      C 220, 325 300, 315 365, 270
+      C 410, 240 445, 190 460, 125
+      C 440, 165 405, 215 355, 255
+      C 290, 305 200, 320 125, 298
+      C 105, 292 90, 280 80, 265
+      C 95, 278 120, 290 150, 298 Z
+    " />
+
+    <path fill="url(#swooshGrad)" d="
+      M 60, 270
+      Q 180, 330 330, 250
+      Q 420, 200 460, 120
+      C 445, 160 410, 210 350, 255
+      Q 220, 340 85, 285 Z
+    " />
+
+    <!-- AIBT Text in Deep Burgundy -->
+    <text x="380" y="270" font-family="'Times New Roman', 'Georgia', serif" font-weight="900" font-size="160" fill="#800020" letter-spacing="-2">AIBT</text>
+
+    <!-- Tagline Text -->
+    <text x="120" y="340" font-family="'Inter', 'Arial', sans-serif" font-style="italic" font-weight="600" font-size="28" fill="#555555">.....Building Leaders. Transforming Potential.</text>
+  </g>
+</svg>
