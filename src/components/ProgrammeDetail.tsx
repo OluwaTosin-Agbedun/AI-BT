@@ -12,9 +12,14 @@ import {
   Mail,
 } from "lucide-react";
 import { pageImages } from "@/data/images";
-import { paymentsEnabled, PRICE_COMING_SOON_LABEL } from "@/config/payments";
+import { PRICE_COMING_SOON_LABEL } from "@/config/payments";
+import { formatNairaFromKobo } from "@/config/prices";
+import { loadPricing } from "@/server/catalogue";
 
-export default function ProgrammeDetail({ programme }: { programme: Programme }) {
+export default async function ProgrammeDetail({ programme }: { programme: Programme }) {
+  // Read this course's price from the catalogue that /admin/courses writes to.
+  // Nothing is priced in code, so an unpriced course simply has no figure to show.
+  const pricing = (await loadPricing())[programme.slug];
   // Institutional means the corporate/government track, and nothing else.
   // This used to also treat any fee containing "request" as institutional, but
   // every course carries "Fee available on request", so certificate, MITA and
@@ -23,15 +28,28 @@ export default function ProgrammeDetail({ programme }: { programme: Programme })
   // page instead of staying with the course they were reading about.
   const isInstitutional = programme.track === "corporate";
 
+  // Buyable only when the catalogue says so: payments on, an approved price, and a
+  // LearnWorlds course id. The last is what stops anyone paying for a course that
+  // cannot yet be delivered.
+  const canBuy =
+    !isInstitutional && pricing?.purchasable === true && pricing.priceKobo !== null;
+
   const primaryHref = isInstitutional
     ? "/programmes/corporate-government-training#request-proposal"
-    : `/admissions/apply?course=${programme.slug}`;
+    : `/admissions/checkout?course=${programme.slug}`;
 
-  const primaryLabel = isInstitutional ? "Request Quote" : "Proceed to Pay";
+  const primaryLabel = isInstitutional ? "Request Quote" : "Enrol & Pay";
 
   // Institutional programmes route to a proposal request, not checkout, so the
   // payment switch leaves them alone.
-  const priceComingSoon = !paymentsEnabled && !isInstitutional;
+  const priceComingSoon = !isInstitutional && !canBuy;
+
+  // Show the approved figure once there is one; otherwise the course's own
+  // "Fee available on request" wording stands.
+  const feeDisplay =
+    canBuy && pricing?.priceKobo != null
+      ? formatNairaFromKobo(pricing.priceKobo)
+      : programme.fee;
 
   return (
     <Container className="py-12 lg:py-16">
@@ -133,7 +151,7 @@ export default function ProgrammeDetail({ programme }: { programme: Programme })
                 <CreditCard className="h-4 w-4 text-gold" />
                 Fee Investment
               </dt>
-              <dd className="mt-1 text-charcoal/80 font-semibold pl-6">{programme.fee}</dd>
+              <dd className="mt-1 text-charcoal/80 font-semibold pl-6">{feeDisplay}</dd>
             </div>
             <div className="pt-3">
               <dt className="flex items-center gap-2 font-medium text-navy">

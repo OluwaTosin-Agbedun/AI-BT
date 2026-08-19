@@ -2,6 +2,7 @@ import Image from "next/image";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import ProgrammeFilterGrid from "@/components/ProgrammeFilterGrid";
+import { loadPricing } from "@/server/catalogue";
 import { executiveEducationCourses, filterTagOptions } from "@/data/programmes";
 import { Shield, Briefcase, TrendingUp } from "lucide-react";
 import { pageImages } from "@/data/images";
@@ -10,7 +11,11 @@ export const metadata = {
   title: "Executive Education — AIBT",
 };
 
-export default function ExecutiveEducationPage() {
+export default async function ExecutiveEducationPage() {
+  // Prices come from the catalogue that /admin/courses writes to. Nothing here
+  // invents a figure: an unpriced course renders as "Price Coming Soon".
+  const pricing = await loadPricing();
+
   return (
     <>
       <section className="relative isolate border-b border-hairline bg-navy text-white overflow-hidden">
@@ -96,7 +101,8 @@ export default function ExecutiveEducationPage() {
             </h2>
           </div>
           <div className="mt-8">
-            <ProgrammeFilterGrid programmes={executiveEducationCourses} filterTags={filterTagOptions} />
+            <ProgrammeFilterGrid
+            pricing={pricing} programmes={executiveEducationCourses} filterTags={filterTagOptions} />
           </div>
         </Container>
       </section>

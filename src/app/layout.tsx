@@ -14,10 +14,57 @@ const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
 });
 
+/**
+ * Shared description, drawn from the About page's own wording rather than written
+ * fresh, so search results and link previews say what AIBT says about itself.
+ *
+ * Kept near 155 characters: Google truncates beyond roughly that, and the previous
+ * description was long enough to be cut mid-sentence.
+ */
+const DESCRIPTION =
+  "AIBT delivers certificate courses, executive education and public-sector training for professionals, institutions and emerging leaders across Nigeria and Africa.";
+
+const SITE_NAME = "AIBT — Athena Institute of Business & Technology";
+
 export const metadata: Metadata = {
-  title: "AIBT — Athena Institute of Business & Technology",
-  description:
-    "AIBT delivers certificate courses, executive education and institutional training for professionals, public servants, organisations and emerging leaders across Nigeria and Africa.",
+  /**
+   * Required for link previews. Without it, Next cannot turn the icon and social
+   * image filenames into the absolute URLs that WhatsApp, LinkedIn and X demand —
+   * they ignore relative paths, which is why the site currently previews bare.
+   */
+  metadataBase: new URL("https://aibt.ng"),
+
+  // No title template here on purpose: each page already sets its own full title
+  // ending in "— AIBT", and a template would double the suffix.
+  title: SITE_NAME,
+  description: DESCRIPTION,
+
+  applicationName: "AIBT",
+  alternates: { canonical: "/" },
+
+  openGraph: {
+    type: "website",
+    siteName: "AIBT",
+    title: SITE_NAME,
+    description: DESCRIPTION,
+    url: "https://aibt.ng",
+    locale: "en_NG",
+    // The image is picked up automatically from src/app/opengraph-image.png by
+    // filename convention, so it is not listed here.
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_NAME,
+    description: DESCRIPTION,
+  },
+
+  robots: {
+    index: true,
+    follow: true,
+    // Admin pages set their own noindex; this is the default for public pages.
+    googleBot: { index: true, follow: true },
+  },
 };
 
 export default function RootLayout({

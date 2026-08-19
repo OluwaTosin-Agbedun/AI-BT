@@ -23,7 +23,13 @@ function loadEnvLocal() {
   const file = path.join(root, ".env.local");
   if (!existsSync(file)) return;
 
-  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+  // Strip a leading byte-order mark. PowerShell's Out-File and Notepad both write
+  // one by default on Windows, and without this the first key would be read as
+  // "﻿DATABASE_URL" and silently ignored — the file would look correct while
+  // having no effect.
+  const contents = readFileSync(file, "utf8").replace(/^﻿/, "");
+
+  for (const line of contents.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (trimmed === "" || trimmed.startsWith("#")) continue;
     const eq = trimmed.indexOf("=");
@@ -83,9 +89,27 @@ try {
   process.exit(1);
 }
 
+// TLS is set explicitly below and `sslmode` is stripped from the URL, for the same
+// reason as in src/server/db.ts: `sslmode=require` is scheduled to stop verifying
+// certificates in pg v9, so relying on it would weaken this connection on a routine
+// dependency upgrade. Verifying by explicit option keeps it strict, and avoids the
+// deprecation warning.
+const isLocal = /localhost|127\.0\.0\.1/.test(url);
+let connectionString = url;
+if (!isLocal) {
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("channel_binding");
+    connectionString = parsed.toString();
+  } catch {
+    // Keep the string as given; the explicit ssl option still applies.
+  }
+}
+
 const client = new pg.Client({
-  connectionString: url,
-  ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: true },
+  connectionString,
+  ssl: isLocal ? undefined : { rejectUnauthorized: true },
 });
 
 console.log(`\nApplying ${files.length} migration(s) to ${host}\n`);

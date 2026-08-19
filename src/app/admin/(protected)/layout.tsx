@@ -70,6 +70,12 @@ export default async function ProtectedAdminLayout({
                 Payments &amp; enrolments
               </Link>
               <Link
+                href="/admin/courses"
+                className="rounded px-3 py-1.5 font-medium text-navy hover:bg-navy/5"
+              >
+                Courses &amp; LearnWorlds
+              </Link>
+              <Link
                 href="/admin/insights"
                 className="rounded px-3 py-1.5 font-medium text-navy hover:bg-navy/5"
               >

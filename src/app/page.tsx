@@ -3,6 +3,7 @@ import Image from "next/image";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import ProgrammeFilterGrid from "@/components/ProgrammeFilterGrid";
+import { loadPricing } from "@/server/catalogue";
 import { allProgrammes, filterTagOptions, getHomeShowcase } from "@/data/programmes";
 import { pageImages } from "@/data/images";
 import {
@@ -65,7 +66,11 @@ const mitaCategories = [
   { name: "Digital Government", icon: Cpu },
 ];
 
-export default function Home() {
+export default async function Home() {
+  // Prices come from the catalogue that /admin/courses writes to. Nothing here
+  // invents a figure: an unpriced course renders as "Price Coming Soon".
+  const pricing = await loadPricing();
+
   return (
     <>
       {/* Hero */}
@@ -147,6 +152,7 @@ export default function Home() {
           </div>
 
           <ProgrammeFilterGrid
+            pricing={pricing}
             programmes={allProgrammes}
             filterTags={filterTagOptions}
             showSearch={true}

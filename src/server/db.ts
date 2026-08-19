@@ -22,6 +22,43 @@ types.setTypeParser(types.builtins.INT8, (value) => Number.parseInt(value, 10));
  */
 const globalForPg = globalThis as unknown as { aibtPgPool?: Pool };
 
+/**
+ * Build the connection settings.
+ *
+ * TLS is configured here in code rather than through the URL's `sslmode`
+ * parameter, and that parameter is stripped before the driver sees it. Two
+ * reasons, both about certainty:
+ *
+ *   - `rejectUnauthorized: true` means the server's certificate is actually
+ *     verified, so a man-in-the-middle cannot impersonate the database.
+ *   - `sslmode=require` is scheduled to change meaning: in pg v9 it adopts libpq
+ *     semantics, where it encrypts but does NOT verify the certificate. A
+ *     connection that is strict today would silently become weaker on a routine
+ *     dependency upgrade. Not depending on it removes that risk, and removes the
+ *     deprecation warning Next surfaces as a console error.
+ */
+function connectionSettings(databaseUrl: string) {
+  const isLocal = /localhost|127\.0\.0\.1/.test(databaseUrl);
+  let connectionString = databaseUrl;
+
+  if (!isLocal) {
+    try {
+      const parsed = new URL(databaseUrl);
+      parsed.searchParams.delete("sslmode");
+      parsed.searchParams.delete("channel_binding");
+      connectionString = parsed.toString();
+    } catch {
+      // Leave the string as given; the explicit ssl option below still applies.
+    }
+  }
+
+  return {
+    connectionString,
+    // Hosted Postgres (Neon, Supabase) requires TLS with a verified certificate.
+    ssl: isLocal ? undefined : { rejectUnauthorized: true },
+  };
+}
+
 export function getPool(): Pool {
   if (!env.databaseUrl) {
     throw new Error("DATABASE_URL is not configured");
@@ -29,12 +66,7 @@ export function getPool(): Pool {
 
   if (!globalForPg.aibtPgPool) {
     globalForPg.aibtPgPool = new Pool({
-      connectionString: env.databaseUrl,
-      // Hosted Postgres (Neon, Supabase) requires TLS. Kept on unless the URL is
-      // an explicitly local database.
-      ssl: /localhost|127\.0\.0\.1/.test(env.databaseUrl)
-        ? undefined
-        : { rejectUnauthorized: true },
+      ...connectionSettings(env.databaseUrl),
       max: 5,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import ProgrammeCard from "@/components/ProgrammeCard";
 import type { Programme } from "@/data/programmes";
+import type { PricingMap } from "@/types/pricing";
 import { Search, Filter, X } from "lucide-react";
 
 export const DEFAULT_CATEGORY_TAGS = [
@@ -62,6 +63,7 @@ export default function ProgrammeFilterGrid({
   showSearch = true,
   defaultTag,
   collapsedItems,
+  pricing,
 }: {
   programmes: Programme[];
   filterTags?: string[];
@@ -75,6 +77,11 @@ export default function ProgrammeFilterGrid({
    * Omit to render everything, as before.
    */
   collapsedItems?: Programme[];
+  /**
+   * Catalogue prices, resolved server-side and handed to each card. A slug absent
+   * from the map is not purchasable, so the card shows "Price Coming Soon".
+   */
+  pricing?: PricingMap;
 }) {
   const [activeCategory, setActiveCategory] = useState<string | null>(defaultTag || null);
   const [searchInput, setSearchInput] = useState<string>("");
@@ -190,6 +197,7 @@ export default function ProgrammeFilterGrid({
           <ProgrammeCard
             key={programme.slug}
             programme={programme}
+            pricing={pricing?.[programme.slug]}
             onTagClick={(tag) => handleCategorySelect(tag)}
           />
         ))}

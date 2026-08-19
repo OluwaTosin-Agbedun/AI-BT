@@ -6,15 +6,24 @@ export const dynamic = "force-dynamic";
 /**
  * /admin — the entry point.
  *
- * Sends a first-time visitor into setup and everyone else to sign-in or the
- * dashboard. Middleware already redirects an unauthenticated request to
- * /admin/login, so reaching this with a session means going straight to work.
+ * Sends a first-time visitor into setup, and everyone else to sign-in or the
+ * dashboard.
+ *
+ * The database call and the redirect are kept apart on purpose. redirect() signals
+ * by throwing, so calling it inside a try block means the catch swallows the
+ * navigation — which is exactly what sent first-time visitors to the sign-in page
+ * instead of setup. Decide first, then navigate outside the try.
  */
 export default async function AdminIndexPage() {
+  let needsSetup: boolean | null = null;
+
   try {
-    if (await setupNeeded()) redirect("/admin/setup");
+    needsSetup = await setupNeeded();
   } catch {
-    redirect("/admin/login");
+    // Database unreachable: let the sign-in page explain why.
+    needsSetup = null;
   }
-  redirect("/admin/payments");
+
+  if (needsSetup === null) redirect("/admin/login");
+  redirect(needsSetup ? "/admin/setup" : "/admin/payments");
 }

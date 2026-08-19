@@ -3,6 +3,7 @@ import Container from "@/components/ui/Container";
 import DynamicForm from "@/components/forms/DynamicForm";
 import type { FieldConfig } from "@/components/forms/DynamicForm";
 import ProgrammeFilterGrid from "@/components/ProgrammeFilterGrid";
+import { loadPricing } from "@/server/catalogue";
 import { corporateGovernmentProgrammes, filterTagOptions } from "@/data/programmes";
 import {
   Building2,
@@ -73,7 +74,11 @@ const whatsIncluded = [
   { text: "Dedicated LMS portal access", icon: Monitor },
 ];
 
-export default function CorporateGovernmentTrainingPage() {
+export default async function CorporateGovernmentTrainingPage() {
+  // Prices come from the catalogue that /admin/courses writes to. Nothing here
+  // invents a figure: an unpriced course renders as "Price Coming Soon".
+  const pricing = await loadPricing();
+
   return (
     <>
       <section className="relative isolate border-b border-hairline bg-navy text-white overflow-hidden">
@@ -179,7 +184,8 @@ export default function CorporateGovernmentTrainingPage() {
             </h2>
           </div>
           <div className="mt-8">
-            <ProgrammeFilterGrid programmes={corporateGovernmentProgrammes} filterTags={filterTagOptions} />
+            <ProgrammeFilterGrid
+            pricing={pricing} programmes={corporateGovernmentProgrammes} filterTags={filterTagOptions} />
           </div>
         </Container>
       </section>

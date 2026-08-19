@@ -2,7 +2,9 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Programme } from "@/data/programmes";
 import { programmeImage } from "@/data/images";
-import { paymentsEnabled, PRICE_COMING_SOON_LABEL } from "@/config/payments";
+import { PRICE_COMING_SOON_LABEL } from "@/config/payments";
+import { formatNairaFromKobo } from "@/config/prices";
+import type { CoursePricing } from "@/types/pricing";
 
 // Shared by the live CTA and its disabled counterpart so the two keep identical
 // size, position and appearance. Only the hover feedback differs, since the
@@ -21,21 +23,32 @@ const trackBasePath: Record<Programme["track"], string> = {
 export default function ProgrammeCard({
   programme,
   onTagClick,
+  pricing,
 }: {
   programme: Programme;
   onTagClick?: (tag: string) => void;
+  /**
+   * Price for this course, resolved server-side from the catalogue. Absent means
+   * not purchasable, which is the default for every course until an administrator
+   * sets both a price and a LearnWorlds id.
+   */
+  pricing?: CoursePricing;
 }) {
   const isInstitutional = programme.track === "corporate";
 
+  // Purchasable only if the catalogue says so. The card never decides this itself,
+  // and never displays a price that did not come from the catalogue.
+  const canBuy = !isInstitutional && pricing?.purchasable === true && pricing.priceKobo !== null;
+
   const primaryHref = isInstitutional
     ? "/programmes/corporate-government-training#request-proposal"
-    : `/admissions/apply?course=${programme.slug}`;
+    : `/admissions/checkout?course=${programme.slug}`;
 
-  const primaryLabel = isInstitutional ? "Request Quote" : "Proceed to Pay";
+  const primaryLabel = isInstitutional ? "Request Quote" : "Enrol & Pay";
 
   // Institutional cards lead to a proposal request rather than checkout, so
   // they are unaffected by the payment switch.
-  const priceComingSoon = !paymentsEnabled && !isInstitutional;
+  const priceComingSoon = !isInstitutional && !canBuy;
 
   const detailHref =
     programme.track === "corporate"
@@ -101,6 +114,13 @@ export default function ProgrammeCard({
           "Price Coming Soon" already states the position for payable courses,
           and institutional cards repeated "Request Quote" twice over. */}
       <div className="mt-4 border-t border-hairline/60 pt-3.5">
+        {/* The price appears only once the catalogue has one. Until then the card
+            says nothing about cost rather than implying a figure. */}
+        {canBuy && pricing?.priceKobo !== null && pricing?.priceKobo !== undefined && (
+          <p className="mb-3 font-serif text-lg font-semibold text-navy">
+            {formatNairaFromKobo(pricing.priceKobo)}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2 sm:gap-3">
           {priceComingSoon ? (
             <button

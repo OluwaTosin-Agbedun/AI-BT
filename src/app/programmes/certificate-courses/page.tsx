@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Container from "@/components/ui/Container";
 import ProgrammeFilterGrid from "@/components/ProgrammeFilterGrid";
+import { loadPricing } from "@/server/catalogue";
 import {
   certificateCourses,
   emergingProfessionalsCourses,
@@ -12,7 +13,11 @@ export const metadata = {
   title: "Certificate Courses — AIBT",
 };
 
-export default function CertificateCoursesPage() {
+export default async function CertificateCoursesPage() {
+  // Prices come from the catalogue that /admin/courses writes to. Nothing here
+  // invents a figure: an unpriced course renders as "Price Coming Soon".
+  const pricing = await loadPricing();
+
   const programmes = [...certificateCourses, ...emergingProfessionalsCourses];
 
   return (
@@ -49,6 +54,7 @@ export default function CertificateCoursesPage() {
       <section className="py-16 bg-white">
         <Container>
           <ProgrammeFilterGrid
+            pricing={pricing}
             programmes={programmes}
             filterTags={filterTagOptions}
             collapsedItems={programmes.slice(0, 6)}

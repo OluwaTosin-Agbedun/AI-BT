@@ -79,6 +79,19 @@ export interface Store {
   getCourse(slug: string): Promise<CourseRow | null>;
   listCourses(): Promise<CourseRow[]>;
 
+  /**
+   * Update the two CMS-managed fields on a course.
+   *
+   * Course content stays in src/data/programmes.ts; only the price and the
+   * LearnWorlds link are editable at runtime. Passing null clears a field, which
+   * is how a course is taken off sale — no approved price means it reverts to
+   * "Price Coming Soon".
+   */
+  updateCourse(
+    slug: string,
+    patch: { approvedPriceKobo: number | null; lmsCourseId: string | null }
+  ): Promise<void>;
+
   upsertCustomer(input: {
     email: string;
     fullName: string;
@@ -158,6 +171,19 @@ export const postgresStore: Store = {
     return query<CourseRow>(
       `SELECT slug, title, track, lms_course_id, approved_price_kobo, quote_only
          FROM courses ORDER BY track, title`
+    );
+  },
+
+  async updateCourse(slug, patch) {
+    // quote_only courses are never sold online, and a CHECK constraint forbids a
+    // price on them, so the price is forced to NULL for those rather than letting
+    // the write fail with a constraint error.
+    await query(
+      `UPDATE courses
+          SET approved_price_kobo = CASE WHEN quote_only THEN NULL ELSE $2 END,
+              lms_course_id = $3
+        WHERE slug = $1`,
+      [slug, patch.approvedPriceKobo, patch.lmsCourseId]
     );
   },
 

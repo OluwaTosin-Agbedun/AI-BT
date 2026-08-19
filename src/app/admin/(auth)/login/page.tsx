@@ -11,9 +11,20 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage() {
   // If no administrator exists yet, sign-in is meaningless — send them to setup.
+  //
+  // The database call and the redirect are deliberately separated. redirect()
+  // signals by throwing, so calling it inside a try block means the catch
+  // swallows the navigation: the page then renders sign-in to someone who has no
+  // account to sign in with. Decide first, navigate afterwards.
+  let needsSetup = false;
+  let databaseDown = false;
   try {
-    if (await setupNeeded()) redirect("/admin/setup");
+    needsSetup = await setupNeeded();
   } catch {
+    databaseDown = true;
+  }
+
+  if (databaseDown) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-16">
         <h1 className="font-serif text-xl font-semibold text-navy">
@@ -26,6 +37,9 @@ export default async function AdminLoginPage() {
       </main>
     );
   }
+
+  // Outside any try block, so the navigation is not swallowed.
+  if (needsSetup) redirect("/admin/setup");
 
   return (
     <AuthCard

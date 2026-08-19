@@ -57,6 +57,13 @@ export function createMemoryStore(seedCourses: CourseRow[] = []): Store & {
       return [...courses.values()];
     },
 
+    async updateCourse(slug, patch) {
+      const course = courses.get(slug);
+      if (!course) return;
+      course.approved_price_kobo = course.quote_only ? null : patch.approvedPriceKobo;
+      course.lms_course_id = patch.lmsCourseId;
+    },
+
     async upsertCustomer({ email, fullName, phone }) {
       const key = email.trim().toLowerCase();
       const existing = customers.find((c) => c.email.toLowerCase() === key);

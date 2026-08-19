@@ -3,6 +3,7 @@ import Image from "next/image";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import ProgrammeFilterGrid from "@/components/ProgrammeFilterGrid";
+import { loadPricing } from "@/server/catalogue";
 import { mitaAcademyCourses, filterTagOptions } from "@/data/programmes";
 import {
   School,
@@ -59,7 +60,11 @@ const deliveryFeatures = [
   { text: "A verifiable, QR-coded certificate on graduation", icon: QrCode },
 ];
 
-export default function MitaAcademyPage() {
+export default async function MitaAcademyPage() {
+  // Prices come from the catalogue that /admin/courses writes to. Nothing here
+  // invents a figure: an unpriced course renders as "Price Coming Soon".
+  const pricing = await loadPricing();
+
   return (
     <>
       {/* Visual Header */}
@@ -179,7 +184,8 @@ export default function MitaAcademyPage() {
             </h2>
           </div>
           <div className="mt-8">
-            <ProgrammeFilterGrid programmes={mitaAcademyCourses} filterTags={filterTagOptions} />
+            <ProgrammeFilterGrid
+            pricing={pricing} programmes={mitaAcademyCourses} filterTags={filterTagOptions} />
           </div>
         </Container>
       </section>
