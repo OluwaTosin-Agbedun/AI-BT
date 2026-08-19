@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { Eye } from "lucide-react";
 import PageHero from "@/components/PageHero";
 import Container from "@/components/ui/Container";
 import { listPublishedInsights, type InsightDocument } from "@/server/insights";
@@ -46,13 +46,12 @@ function DocumentCard({ document }: { document: InsightDocument }) {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded bg-navy px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-navy/90"
         >
-          <Download className="h-3.5 w-3.5" />
-          Download
+          {/* Eye rather than a download arrow: the link opens the document in
+              Papermark's viewer, so a download glyph would promise a file that
+              does not arrive on click. */}
+          <Eye className="h-3.5 w-3.5" />
+          View
         </a>
-        <p className="mt-2 text-[11px] text-charcoal/60">
-          Opens a secure page where you confirm your email before the download
-          begins.
-        </p>
       </div>
     </article>
   );

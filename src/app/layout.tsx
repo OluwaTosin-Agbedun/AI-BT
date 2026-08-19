@@ -26,13 +26,24 @@ const DESCRIPTION =
 
 const SITE_NAME = "AIBT — Athena Institute of Business & Technology";
 
+/**
+ * Canonical origin, read from SITE_URL so it is not hardcoded.
+ *
+ * It must match the host that actually serves the site: aibt.ng currently
+ * 308-redirects to www.aibt.ng, so declaring the apex would point canonical links
+ * and social images at a redirect. Set SITE_URL in Vercel to whichever host you
+ * settle on and this follows it — no code change, and one place to change it if the
+ * redirect is ever reversed.
+ */
+const SITE_ORIGIN = (process.env.SITE_URL ?? "https://www.aibt.ng").replace(/\/+$/, "");
+
 export const metadata: Metadata = {
   /**
    * Required for link previews. Without it, Next cannot turn the icon and social
    * image filenames into the absolute URLs that WhatsApp, LinkedIn and X demand —
    * they ignore relative paths, which is why the site currently previews bare.
    */
-  metadataBase: new URL("https://aibt.ng"),
+  metadataBase: new URL(SITE_ORIGIN),
 
   // No title template here on purpose: each page already sets its own full title
   // ending in "— AIBT", and a template would double the suffix.
@@ -47,7 +58,7 @@ export const metadata: Metadata = {
     siteName: "AIBT",
     title: SITE_NAME,
     description: DESCRIPTION,
-    url: "https://aibt.ng",
+    url: SITE_ORIGIN,
     locale: "en_NG",
     // The image is picked up automatically from src/app/opengraph-image.png by
     // filename convention, so it is not listed here.
