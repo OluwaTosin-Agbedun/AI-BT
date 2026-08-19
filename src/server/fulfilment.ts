@@ -47,8 +47,8 @@ export interface FulfilmentDeps {
   gateway: CredoGateway;
   lms: LearnWorldsService;
   mailer: Mailer;
-  /** Learner portal URL used in the activation email. */
-  portalUrl: string;
+  /** Learner portal URL for the activation email; null when not configured yet. */
+  portalUrl: string | null;
   /** Optional sink for staff alerts; failures here never block fulfilment. */
   onEnrolmentFailure?: (input: {
     paymentReference: string;

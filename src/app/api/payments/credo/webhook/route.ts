@@ -5,7 +5,7 @@ import { learnWorldsService } from "@/server/learnworlds";
 import { resendMailer, enrolmentFailureAlert } from "@/server/emails";
 import { completePayment } from "@/server/fulfilment";
 import { postgresStore } from "@/server/store";
-import { env } from "@/server/env";
+import { env, portalUrlForEmails } from "@/server/env";
 
 /**
  * Credo webhook receiver.
@@ -126,9 +126,7 @@ export async function POST(request: Request) {
         gateway: credoGateway,
         lms: learnWorldsService,
         mailer: resendMailer,
-        portalUrl: env.learnworlds.school
-          ? `https://${env.learnworlds.school.replace(/^https?:\/\//, "")}`
-          : "https://aibt.edu.ng",
+        portalUrl: portalUrlForEmails(),
         onEnrolmentFailure: async (failure) => {
           if (!env.adminEmail) return;
           const alert = enrolmentFailureAlert(failure);

@@ -7,7 +7,7 @@ import { learnWorldsService } from "@/server/learnworlds";
 import { resendMailer, enrolmentFailureAlert } from "@/server/emails";
 import { completePayment, type CompletionOutcome } from "@/server/fulfilment";
 import { postgresStore } from "@/server/store";
-import { env, integrationStatus } from "@/server/env";
+import { env, integrationStatus, portalUrlForEmails } from "@/server/env";
 
 export const metadata = { title: "Payment result — AIBT" };
 export const dynamic = "force-dynamic";
@@ -107,9 +107,7 @@ export default async function PaymentResultPage({
           gateway: credoGateway,
           lms: learnWorldsService,
           mailer: resendMailer,
-          portalUrl: env.learnworlds.school
-            ? `https://${env.learnworlds.school.replace(/^https?:\/\//, "")}`
-            : "https://aibt.edu.ng",
+          portalUrl: portalUrlForEmails(),
           onEnrolmentFailure: async (failure) => {
             if (!env.adminEmail) return;
             const alert = enrolmentFailureAlert(failure);

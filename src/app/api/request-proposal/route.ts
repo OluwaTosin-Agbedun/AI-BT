@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 
-const trainingManagerEmail = process.env.TRAINING_MANAGER_EMAIL ?? "training.manager@aibt.edu.ng";
-const fromEmail = process.env.EMAIL_FROM ?? "AIBT <no-reply@aibt.edu.ng>";
+// No invented addresses. These previously defaulted to made-up mailboxes on the
+// wrong domain (aibt.edu.ng rather than aibt.ng), which would have sent proposal
+// enquiries to an address nobody reads. Unset now means the request is reported as
+// unconfigured rather than silently lost.
+const trainingManagerEmail = process.env.TRAINING_MANAGER_EMAIL?.trim() || null;
+const fromEmail = process.env.EMAIL_FROM?.trim() || null;
 
 export async function POST(request: Request) {
   const body = (await request.json()) as Record<string, string>;
@@ -62,18 +66,24 @@ export async function POST(request: Request) {
   `;
 
   try {
-    const resendApiKey = process.env.RESEND_API_KEY;
-    if (!resendApiKey) {
-      console.warn("[AIBT] RESEND_API_KEY is not configured. Request logged locally:", {
-        userEmail,
-        organisation,
-        contactPerson,
-        phone,
-      });
-      return NextResponse.json({
-        success: true,
-        message: "Proposal request received (Demo mode: RESEND_API_KEY not set).",
-      });
+    const resendApiKey = process.env.RESEND_API_KEY?.trim() || null;
+
+    // Previously this reported success and logged the enquiry to the console, which
+    // meant a real prospect was told "received" while their details went nowhere —
+    // and their name, email and phone were written into server logs. Neither is
+    // acceptable: report the failure honestly, and keep personal data out of logs.
+    if (!resendApiKey || !fromEmail || !trainingManagerEmail) {
+      console.error(
+        "[AIBT] Proposal request could not be sent: email is not configured " +
+          "(RESEND_API_KEY / EMAIL_FROM / TRAINING_MANAGER_EMAIL)."
+      );
+      return NextResponse.json(
+        {
+          error:
+            "We could not submit your request right now. Please email info@aibt.ng and we will respond directly.",
+        },
+        { status: 503 }
+      );
     }
 
     const resend = new Resend(resendApiKey);

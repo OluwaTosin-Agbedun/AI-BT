@@ -32,8 +32,11 @@ function h(value: string): string {
 
 export const resendMailer: Mailer = {
   async send({ to, subject, html }) {
-    if (!env.resendApiKey) {
-      throw new Error("RESEND_API_KEY is not configured");
+    // Resend is configured later, so this throws rather than guessing a sender.
+    // Callers treat a mail failure as recorded-and-continue: a payment is never
+    // rejected because email is not set up yet.
+    if (!env.resendApiKey || !env.emailFrom) {
+      throw new Error("Email is not configured (RESEND_API_KEY / EMAIL_FROM)");
     }
     const resend = new Resend(env.resendApiKey);
     const { error } = await resend.emails.send({
@@ -128,7 +131,9 @@ export function receiptEmail(input: {
 export function activationEmail(input: {
   fullName: string;
   courseTitles: readonly string[];
-  portalUrl: string;
+  /** Null when no portal is configured yet — the button is then omitted rather
+   *  than pointing at a guessed address. */
+  portalUrl: string | null;
   isNewLearner: boolean;
 }): { subject: string; html: string } {
   const list = input.courseTitles
@@ -154,12 +159,16 @@ export function activationEmail(input: {
       <p>Your enrolment is complete and the following is now available to you:</p>
       <ul style="font-size:14px">${list}</ul>
       ${access}
-      <p style="margin:24px 0">
+      ${
+        input.portalUrl
+          ? `<p style="margin:24px 0">
         <a href="${h(input.portalUrl)}"
            style="background:#0b2545;color:#ffffff;padding:12px 20px;text-decoration:none;font-weight:bold;display:inline-block">
           Open the learning portal
         </a>
-      </p>
+      </p>`
+          : ""
+      }
       `
     ),
   };

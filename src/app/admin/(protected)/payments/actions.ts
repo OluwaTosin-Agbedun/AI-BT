@@ -6,7 +6,7 @@ import { learnWorldsService } from "@/server/learnworlds";
 import { resendMailer } from "@/server/emails";
 import { finishFulfilment } from "@/server/fulfilment";
 import { postgresStore } from "@/server/store";
-import { env } from "@/server/env";
+import { portalUrlForEmails } from "@/server/env";
 
 /**
  * Retry a paid-but-not-enrolled order.
@@ -47,9 +47,7 @@ export async function retryEnrolment(formData: FormData): Promise<void> {
       gateway: credoGateway,
       lms: learnWorldsService,
       mailer: resendMailer,
-      portalUrl: env.learnworlds.school
-        ? `https://${env.learnworlds.school.replace(/^https?:\/\//, "")}`
-        : "https://aibt.edu.ng",
+      portalUrl: portalUrlForEmails(),
     },
     reference,
     stuck,

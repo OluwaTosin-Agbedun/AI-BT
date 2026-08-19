@@ -39,10 +39,9 @@ export const env = {
   },
 
   resendApiKey: read("RESEND_API_KEY"),
-  emailFrom: read("EMAIL_FROM") ?? "AIBT <no-reply@aibt.edu.ng>",
+  emailFrom: read("EMAIL_FROM"),
   adminEmail: read("ADMIN_EMAIL"),
-
-  adminPassword: read("ADMIN_PASSWORD"),
+  trainingManagerEmail: read("TRAINING_MANAGER_EMAIL"),
 
   // Absolute base URL, needed to build the return URL Credo redirects to.
   siteUrl: read("SITE_URL") ?? read("VERCEL_URL"),
@@ -80,4 +79,45 @@ export function integrationStatus(): IntegrationStatus {
   if (!env.siteUrl) missing.push("SITE_URL");
 
   return { ready: missing.length === 0, missing };
+}
+
+/**
+ * Whether transactional email can be sent.
+ *
+ * Kept out of `integrationStatus` on purpose: Resend is being configured later, and
+ * a missing mail key must not block taking a payment. Receipts and activation mail
+ * are best-effort — a failure is recorded against the order and can be resent —
+ * whereas refusing the payment would lose the sale for no safety gain.
+ */
+export function emailConfigured(): boolean {
+  return env.resendApiKey !== null && env.emailFrom !== null;
+}
+
+/**
+ * Learner portal URL, derived from the configured LearnWorlds school.
+ *
+ * Deliberately no hardcoded fallback. A default here would mean activation emails
+ * sending real learners to a guessed address — which is exactly how the wrong
+ * domain (aibt.edu.ng rather than aibt.ng) got into this codebase. An unset school
+ * yields null and the caller omits the link instead of inventing one.
+ */
+export function learnWorldsPortalUrl(): string | null {
+  const school = env.learnworlds.school;
+  if (!school) return null;
+  return `https://${school.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+}
+
+/**
+ * Portal URL for emails, falling back to the site's own configured origin.
+ *
+ * Both sources come from the environment, so no domain is written into the code.
+ * Returns null when neither is set, and the email omits the button.
+ */
+export function portalUrlForEmails(): string | null {
+  const portal = learnWorldsPortalUrl();
+  if (portal) return portal;
+
+  const site = env.siteUrl;
+  if (!site) return null;
+  return site.startsWith("http") ? site.replace(/\/+$/, "") : `https://${site}`;
 }

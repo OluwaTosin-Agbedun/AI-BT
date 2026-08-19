@@ -1,93 +1,50 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Gate for /admin.
+ * Edge gate for /admin.
  *
- * The administrator pages list customer emails, payment references and failure
- * details, so they must never be publicly reachable. This runs before the page
- * does, which means an unauthenticated request is refused before any database
- * query happens.
+ * This is a cheap filter, not the authority. It only checks whether a session
+ * cookie is present, because middleware runs at the edge where the database is not
+ * reachable — a cookie's validity, expiry and revocation can only be judged
+ * server-side. The real check is `currentAdmin()` in the /admin layout, which runs
+ * on every admin request and matches the token against the database.
  *
- * HTTP Basic over HTTPS, checked against ADMIN_PASSWORD. Deliberately modest: no
- * session store, no new dependency, and rotating access is a change of one
- * environment variable. If staff beyond one or two people need it, replace this
- * with real accounts rather than sharing the password more widely.
+ * Having both is deliberate: this turns away anonymous traffic before it can reach
+ * a page or run a query, and the layout is what actually decides.
  */
+const SESSION_COOKIE = "aibt_admin_session";
+
+// Reachable without a session: first-run setup, and sign-in itself.
+const PUBLIC_ADMIN_PATHS = ["/admin/setup", "/admin/login"];
+
 export const config = {
   matcher: ["/admin/:path*"],
 };
 
-/**
- * Constant-time string comparison.
- *
- * Middleware runs on the edge runtime, where node:crypto's timingSafeEqual is not
- * available, so this is written by hand. Every byte is always examined and the
- * result accumulated with OR, so the time taken does not reveal how much of the
- * password was correct — which a plain `===` would, one character at a time.
- */
-function constantTimeEqual(a: string, b: string): boolean {
-  const encoder = new TextEncoder();
-  const left = encoder.encode(a);
-  const right = encoder.encode(b);
-
-  // Comparing lengths first is unavoidable and not a meaningful leak; what
-  // matters is that equal-length candidates take the same time.
-  if (left.length !== right.length) return false;
-
-  let diff = 0;
-  for (let i = 0; i < left.length; i++) {
-    diff |= left[i] ^ right[i];
-  }
-  return diff === 0;
-}
-
-function unauthorised(): NextResponse {
-  return new NextResponse("Authentication required", {
-    status: 401,
-    headers: {
-      "WWW-Authenticate": 'Basic realm="AIBT administration", charset="UTF-8"',
-      // Never let an admin response be cached by a proxy or the browser.
-      "Cache-Control": "no-store, max-age=0",
-    },
-  });
+function noStore(response: NextResponse): NextResponse {
+  // Admin responses must never be retained by a browser or a shared proxy.
+  response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
 }
 
 export function middleware(request: NextRequest) {
-  const expected = process.env.ADMIN_PASSWORD?.trim();
+  const { pathname } = request.nextUrl;
 
-  // Fail closed. With no password configured the admin area is unreachable rather
-  // than open — the dangerous default would be the other way round.
-  if (!expected || expected.length < 12) {
-    return new NextResponse(
-      "Administration is not configured. Set a strong ADMIN_PASSWORD (12+ characters).",
-      { status: 503, headers: { "Cache-Control": "no-store" } }
-    );
+  if (PUBLIC_ADMIN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
+    return noStore(NextResponse.next());
   }
 
-  const header = request.headers.get("authorization");
-  if (!header?.startsWith("Basic ")) {
-    return unauthorised();
+  if (!request.cookies.get(SESSION_COOKIE)?.value) {
+    // Send them to sign-in. /admin/login decides whether to redirect onward to
+    // setup, since only the server can see whether an administrator exists yet.
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin/login";
+    url.search = "";
+    return noStore(NextResponse.redirect(url));
   }
 
-  let decoded: string;
-  try {
-    decoded = atob(header.slice(6).trim());
-  } catch {
-    return unauthorised();
-  }
-
-  // "user:password" — the username is not checked, only the shared secret.
-  const separator = decoded.indexOf(":");
-  const supplied = separator === -1 ? "" : decoded.slice(separator + 1);
-
-  if (!constantTimeEqual(supplied, expected)) {
-    return unauthorised();
-  }
-
-  const response = NextResponse.next();
-  response.headers.set("Cache-Control", "no-store, max-age=0");
-  // Admin pages have no reason to be framed or indexed.
-  response.headers.set("X-Frame-Options", "DENY");
-  response.headers.set("X-Robots-Tag", "noindex, nofollow");
-  return response;
+  return noStore(NextResponse.next());
 }
